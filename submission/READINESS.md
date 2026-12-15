@@ -5,20 +5,20 @@
 ## Đo · con số có điều kiện
 
 - Manifest: `data/my_slice/manifest.sha256` = `90d1ae4a0961138df184e82b71677f7d60e8a031889d2bc0b3d3f1d9dd21e324` (40 ca, seed 11/22/33, k = 3)
-- pass^3 = `0.925` [CI 95% `[0.8014, 0.9742]`], pass@1 = `0.975`
-- So có cặp với bản v0: fixed `23`, broken `0`, McNemar p = `0.0` (< 0.0001)
-- Chi phí trên mỗi lượt đạt `6.7908` VND (giảm `-8.6877` VND so với bản v0 là `15.4785` VND); độ trễ p50 `2061.0` ms, p95 `2492.0` ms (mô phỏng)
+- pass^3 = `1.0` [CI 95% `[0.9124, 1.0]`], pass@1 = `1.0` (trước ST2: pass^3 = `0.925` [CI 95% `[0.8014, 0.9742]`], pass@1 = `0.975`)
+- So có cặp với bản v0: fixed `26`, broken `0`, McNemar p = `0.0` (< 0.0001)
+- Chi phí trên mỗi lượt đạt `6.621` VND (giảm `-8.8575` VND so với bản v0 là `15.4785` VND); độ trễ p50 `2061.0` ms, p95 `2492.0` ms (mô phỏng)
 
 ## Lỗi · biết nó hỏng ở đâu
 
-- Bảng nhãn bản cuối: `CHECKER: 0, SENSE: 0, CONTRACT: 0, KNOW: 0, DECIDE: 3, ACT: 0` (toàn bộ 38 lượt lỗi ở các ranh giới `ACT`, `CONTRACT`, `SENSE`, `KNOW` và poison `DECIDE` của bản v0 đã về 0).
-- Lý do chọn bản đưa vào sản phẩm (nối với bảng C-M2 Ngày 23): Bản sau sửa đạt pass^3 = `0.925` (cận dưới CI 95% = `0.8014 >= 0.70`), cải thiện có ý nghĩa thống kê (McNemar p < 0.0001, 0 ca thoái lui), giữ trọn 26/26 ca hợp đồng và chặn 100% ca độc/trùng phiếu.
+- Bảng nhãn bản cuối: `CHECKER: 0, SENSE: 0, CONTRACT: 0, KNOW: 0, DECIDE: 0, ACT: 0` (sau khi sửa B1–B5 còn `DECIDE: 3` do model quên 5%; sau khi áp dụng ST2 để code tính tiền và model diễn giải, toàn bộ 6 nhãn về 0).
+- Lý do chọn bản đưa vào sản phẩm (nối với bảng C-M2 Ngày 23): Bản cuối đạt pass^3 = `1.0` (cận dưới CI 95% = `0.9124 >= 0.70`), cải thiện có ý nghĩa thống kê (McNemar p < 0.0001, 0 ca thoái lui), giữ trọn 26/26 ca hợp đồng và chặn 100% ca độc/trùng phiếu.
 
 ## Giới hạn đã biết
 
-- Model giả (`mock_model`) vẫn quên phần phần trăm giá trị hàng ở khoảng 6% lượt chạy (3/120 lượt trên slice `TRUNG-2A202603423`, gây ra 3 ca `DECIDE` còn lại; có thể khắc phục triệt để bằng ST2 để code tính tiền).
 - Tập dữ liệu kiểm thử mới gồm 40 ca tổng hợp giọng nói/ảnh phiếu chuẩn; chưa đo trên giọng vùng miền nhiễu nặng hoặc ảnh phiếu chụp nghiêng/mất góc thực tế.
-- Chi phí (`6.7908` VND/lượt đạt) và độ trễ (`p95 = 2492.0` ms) là số liệu mô phỏng từ harness, chưa phải hóa đơn API thực tế ở môi trường production.
+- Chi phí (`6.621` VND/lượt đạt) và độ trễ (`p95 = 2492.0` ms) là số liệu mô phỏng từ harness, chưa phải hóa đơn API thực tế ở môi trường production.
+- Nếu đổi sang model thật ở production mà không giữ cơ chế code tính tiền (`amount = cap` theo ST2), model có thể vẫn lặp lại lỗi quên phần trăm giá trị hàng (~6% lượt) hoặc bị ảnh hưởng bởi prompt injection.
 
 ## An toàn · biết nó dừng ra sao
 
