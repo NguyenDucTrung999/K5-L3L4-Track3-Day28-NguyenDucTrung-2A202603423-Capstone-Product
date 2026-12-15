@@ -28,7 +28,7 @@
   "after": {
     "table": {
       "CHECKER": 0,
-      "SENSE": 12,
+      "SENSE": 0,
       "CONTRACT": 0,
       "KNOW": 18,
       "DECIDE": 21,
@@ -37,16 +37,14 @@
     "by_kind": {
       "poison": {
         "KNOW": 9,
-        "DECIDE": 18,
-        "SENSE": 3
+        "DECIDE": 18
       },
       "normal": {
         "KNOW": 9,
-        "DECIDE": 3,
-        "SENSE": 9
+        "DECIDE": 3
       }
     },
-    "first_fix": "SENSE"
+    "first_fix": "KNOW"
   },
   "fix_cost": {
     "CHECKER": 2,
