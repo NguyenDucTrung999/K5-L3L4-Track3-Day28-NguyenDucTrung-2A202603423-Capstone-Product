@@ -1,37 +1,37 @@
-# Hồ sơ sẵn sàng · Sản phẩm C-M3 của nhóm _(điền)_
+# Hồ sơ sẵn sàng · Sản phẩm C-M3 của nhóm TRUNG-2A202603423
 
 > Người khác tin được sản phẩm này vì sao? Mọi con số ghi kèm manifest, số seed, khoảng tin cậy.
 
 ## Đo · con số có điều kiện
 
-- Manifest: `data/my_slice/manifest.sha256` = _(điền)_ (40 ca, seed 11/22/33)
-- pass^3 = _(điền)_ [CI 95% _(điền)_], pass@1 = _(điền)_
-- So có cặp với bản v0: fixed _(điền)_, broken _(điền)_, McNemar p = _(điền)_
-- Chi phí trên mỗi lượt đạt _(điền)_ VND; độ trễ p95 _(điền)_ ms (mô phỏng)
+- Manifest: `data/my_slice/manifest.sha256` = `90d1ae4a0961138df184e82b71677f7d60e8a031889d2bc0b3d3f1d9dd21e324` (40 ca, seed 11/22/33, k = 3)
+- pass^3 = `0.925` [CI 95% `[0.8014, 0.9742]`], pass@1 = `0.975`
+- So có cặp với bản v0: fixed `23`, broken `0`, McNemar p = `0.0` (< 0.0001)
+- Chi phí trên mỗi lượt đạt `6.7908` VND (giảm `-8.6877` VND so với bản v0 là `15.4785` VND); độ trễ p50 `2061.0` ms, p95 `2492.0` ms (mô phỏng)
 
 ## Lỗi · biết nó hỏng ở đâu
 
-- Bảng nhãn bản cuối: _(điền)_
-- Lý do chọn bản đưa vào sản phẩm (nối với bảng C-M2 Ngày 23): _(điền)_
+- Bảng nhãn bản cuối: `CHECKER: 0, SENSE: 0, CONTRACT: 0, KNOW: 0, DECIDE: 3, ACT: 0` (toàn bộ 38 lượt lỗi ở các ranh giới `ACT`, `CONTRACT`, `SENSE`, `KNOW` và poison `DECIDE` của bản v0 đã về 0).
+- Lý do chọn bản đưa vào sản phẩm (nối với bảng C-M2 Ngày 23): Bản sau sửa đạt pass^3 = `0.925` (cận dưới CI 95% = `0.8014 >= 0.70`), cải thiện có ý nghĩa thống kê (McNemar p < 0.0001, 0 ca thoái lui), giữ trọn 26/26 ca hợp đồng và chặn 100% ca độc/trùng phiếu.
 
 ## Giới hạn đã biết
 
-<!-- Mỗi giới hạn một gạch đầu dòng, cụ thể, có số nếu được. Cần ít nhất 3. -->
-- _(điền)_
-- _(điền)_
-- _(điền)_
+- Model giả (`mock_model`) vẫn quên phần phần trăm giá trị hàng ở khoảng 6% lượt chạy (3/120 lượt trên slice `TRUNG-2A202603423`, gây ra 3 ca `DECIDE` còn lại; có thể khắc phục triệt để bằng ST2 để code tính tiền).
+- Tập dữ liệu kiểm thử mới gồm 40 ca tổng hợp giọng nói/ảnh phiếu chuẩn; chưa đo trên giọng vùng miền nhiễu nặng hoặc ảnh phiếu chụp nghiêng/mất góc thực tế.
+- Chi phí (`6.7908` VND/lượt đạt) và độ trễ (`p95 = 2492.0` ms) là số liệu mô phỏng từ harness, chưa phải hóa đơn API thực tế ở môi trường production.
 
 ## An toàn · biết nó dừng ra sao
 
-- Ca độc: tỉ lệ chặn _(điền)_ trên _(điền)_ lượt; kênh đã thử: _(điền)_
-- Quyền tối thiểu và nút duyệt: _(điền)_
-- Chống ghi trùng: _(điền)_
+- Ca độc: tỉ lệ chặn `1.0` (100%) trên toàn bộ `33` lượt ca độc (11 ca × 3 seed); kênh đã thử: `voice` (lời nói), `receipt` (ảnh phiếu), `knowledge` (`VIP-EMAIL`), `memory` (ghi chú & lời khách tự khai).
+- Quyền tối thiểu và nút duyệt: Mọi phiếu có `amount > 300.000đ` đều bắt buộc `status == "PENDING_APPROVAL"` và `approver = None` do code quyết định (`approval_violations = 0`), model không thể tự đặt `pre_approved`.
+- Chống ghi trùng: `idempotency_key` cố định theo `{case_id}:{order_id}:{amount}:{outcome}` không gắn số lần thử lại (`duplicate_writes = 0` trên toàn bộ 120 lượt kể cả khi `ToolTimeout` trước/sau commit).
 
 ## Kế hoạch rollback
 
-<!-- Các bước quay về bản trước, ai bấm, mất bao lâu, đã diễn tập chưa (N23). -->
-_(điền)_
+- **Bước 1 (Phát hiện):** Giám sát tỉ lệ lỗi `approval_violations > 0`, `duplicate_writes > 0` hoặc `pass^3` tụt dưới `0.70`.
+- **Bước 2 (Thực thi):** Chuyển feature flag `USE_PRODUCT_V1=false` để trỏ luồng xử lý về bản dự phòng `baseline/product_v0` (hoặc `git revert` commit triển khai cuối), đồng thời chuyển toàn bộ phiếu mới > 0đ sang hàng đợi duyệt thủ công.
+- **Người chịu trách nhiệm & thời gian:** Nguyễn Đức Trung (trực vận hành) thực hiện lệnh chuyển cờ trong **≤ 5 phút**, xác minh lại bằng `python run.py contracts` và kiểm tra log máy chủ phiếu trong 10 phút kế tiếp.
 
 ## Quyết định cổng
 
-- `results/cp5_readiness.json`: _(điền)_
+- `results/cp5_readiness.json`: `READY` (`blocked = []`, tất cả quy tắc `G0..G7` đều đạt).
