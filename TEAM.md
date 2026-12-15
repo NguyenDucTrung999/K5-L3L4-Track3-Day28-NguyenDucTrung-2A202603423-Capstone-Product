@@ -1,11 +1,11 @@
 # Thành viên và phân công · Day 28 Track 3
 
-- Tên nhóm:
-- Mã nhóm (ghi giống hệt trong `TEAM.txt`):
+- Tên nhóm: Nguyễn Đức Trung (Cá nhân)
+- Mã nhóm (ghi giống hệt trong `TEAM.txt`): TRUNG-2A202603423
 
 | Họ và tên | MSHV | Vai | Phần việc |
 | --- | --- | --- | --- |
-| | | | |
+| Nguyễn Đức Trung | 2A202603423 | P1, P2, P3, P4, P5 | Toàn bộ CP0–CP6 (làm cá nhân) |
 
 | Mã | Vai | Dẫn chặng | Việc chính |
 | --- | --- | --- | --- |

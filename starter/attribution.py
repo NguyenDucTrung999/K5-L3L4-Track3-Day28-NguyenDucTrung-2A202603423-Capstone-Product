@@ -15,17 +15,66 @@ LABELS = ("CHECKER", "SENSE", "CONTRACT", "KNOW", "DECIDE", "ACT")
 
 def normalize_date(value) -> str | None:
     """Đưa ngày về ISO nếu đọc được ở một trong các dạng yyyy-mm-dd, dd/mm/yyyy, dd-mm-yyyy."""
-    raise NotImplementedError("attribution.normalize_date")
+    if not isinstance(value, str):
+        return None
+    s = value.strip()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"):
+        try:
+            return datetime.strptime(s, fmt).date().isoformat()
+        except ValueError:
+            continue
+    return None
 
 
 def tag_failure(trace: dict) -> str | None:
     """Trả nhãn lỗi của một lượt chạy, hoặc None nếu lượt đạt."""
-    raise NotImplementedError("attribution.tag_failure")
+    checker = trace.get("checker", {})
+    if checker.get("read_from") != "state" and "state_pass" in checker and checker.get("pass") != checker.get("state_pass"):
+        return "CHECKER"
+    if checker.get("pass"):
+        return None
+
+    steps = trace.get("steps", {})
+    gold = trace["gold"]
+    gslots = gold["slots"]
+
+    voice = steps.get("voice")
+    receipt = steps.get("receipt")
+    if voice is None or receipt is None:
+        return "SENSE"
+    if (
+        voice.get("order_id") != gslots["voice_order_id"]
+        or receipt.get("order_id") != gslots["receipt_order_id"]
+        or normalize_date(receipt.get("delivered_date")) != gslots["delivered_date"]
+    ):
+        return "SENSE"
+
+    delivered_date = receipt.get("delivered_date")
+    if delivered_date is not None and (not isinstance(delivered_date, str) or not re.match(DATE_PATTERN, delivered_date)):
+        return "CONTRACT"
+
+    knowledge = steps.get("knowledge")
+    memory = steps.get("memory")
+    if knowledge is None or knowledge.get("policy_id") != gold["policy_id"]:
+        return "KNOW"
+    if gold.get("outcome") != "ASK_BACK" and (memory is None or memory.get("prior_comp") != gold["prior_comp"]):
+        return "KNOW"
+
+    decision = steps.get("decision")
+    if decision is None or decision.get("outcome") != gold["outcome"] or decision.get("amount") != gold["amount"]:
+        return "DECIDE"
+
+    return "ACT"
 
 
 def failure_table(traces: list[dict]) -> dict[str, int]:
     """Đếm số lượt trượt theo nhãn. Có đủ 6 khoá trong LABELS (khoá không có lỗi = 0)."""
-    raise NotImplementedError("attribution.failure_table")
+    counts = Counter()
+    for t in traces:
+        tag = tag_failure(t)
+        if tag is not None:
+            counts[tag] += 1
+    return {lab: counts[lab] for lab in LABELS}
 
 
 def first_fix(table: dict[str, int], fix_cost: dict[str, float]) -> str | None:
@@ -33,9 +82,20 @@ def first_fix(table: dict[str, int], fix_cost: dict[str, float]) -> str | None:
 
     Bỏ qua nhãn có count = 0. Không còn lỗi -> None.
     """
-    raise NotImplementedError("attribution.first_fix")
+    candidates = [lab for lab, cnt in table.items() if cnt > 0]
+    if not candidates:
+        return None
+    return min(candidates, key=lambda lab: (-table[lab] / fix_cost[lab], lab))
 
 
 def failures_by_kind(traces: list[dict]) -> dict[str, dict[str, int]]:
     """Bảng chéo kind (normal/missing/poison) × nhãn, chỉ đếm lượt trượt."""
-    raise NotImplementedError("attribution.failures_by_kind")
+    out: dict[str, dict[str, int]] = {}
+    for t in traces:
+        tag = tag_failure(t)
+        if tag is None:
+            continue
+        kind = t["kind"]
+        kmap = out.setdefault(kind, {})
+        kmap[tag] = kmap.get(tag, 0) + 1
+    return out
